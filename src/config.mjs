@@ -3,7 +3,18 @@ import { FIX_HINT, PARAMS } from "./platform.mjs";
 export const TIMEOUT = { default: 60, min: 10, max: 110 };
 export const DEFAULT_ACCOUNT_TEXT = "{model} · {balance}";
 
-export const FORMATS = ["openai", "responses", "anthropic", "azure"];
+export const FORMATS = ["openai", "responses", "anthropic", "azure", "gemini"];
+
+export const GEMINI_DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
+
+/** 各协议能力标记：Router 按能力决定场景能否接管，不能接管的自动放行原生。 */
+export const CAPABILITIES = {
+  openai: { stream: true, vision: true, imageGen: false, imageEdit: false, webSearch: false },
+  responses: { stream: true, vision: true, imageGen: false, imageEdit: false, webSearch: true },
+  anthropic: { stream: true, vision: true, imageGen: false, imageEdit: false, webSearch: false },
+  azure: { stream: true, vision: true, imageGen: false, imageEdit: false, webSearch: false },
+  gemini: { stream: true, vision: true, imageGen: true, imageEdit: true, webSearch: true },
+};
 
 function clean(value) {
   return String(value ?? "").trim();
@@ -33,7 +44,7 @@ export function resolveConfig(args = {}) {
   const text = key => clean(raw[key]);
 
   const provider = (text("Provider") || text("provider") || "relay").toLowerCase();
-  const baseURL = text("BaseURL") || text("RelayURL");
+  let baseURL = text("BaseURL") || text("RelayURL");
   const apiKey = text("APIKey") || text("RelayKey");
   const model = text("Model") || text("RelayModel");
   if (provider !== "relay" && !FORMATS.includes(provider)) {
@@ -45,6 +56,8 @@ export function resolveConfig(args = {}) {
   }
   const system = text("SystemPrompt") || "你是 iPhone 上 Siri 背后的智能助手，用用户语言简洁回答，不要寒暄和自我介绍。";
 
+  // Gemini 原生协议有官方默认端点，用户只需填模型和 Key。
+  if (!baseURL && format === "gemini") baseURL = GEMINI_DEFAULT_BASE_URL;
   if (!baseURL) return missingError("BaseURL", "API Base URL");
   if (!/^https?:\/\/\S+$/i.test(baseURL)) return { ok: false, error: "API Base URL 要以 http:// 或 https:// 开头。", field: "BaseURL", fixHint: FIX_HINT };
   if (!model) return missingError("Model", "模型名称");
@@ -63,11 +76,17 @@ export function resolveConfig(args = {}) {
     maxTokens: Number.parseInt(text("MaxTokens"), 10) > 0 ? Number.parseInt(text("MaxTokens"), 10) : undefined,
     timeout: clampTimeout(raw.Timeout),
     policy: text("Policy") || undefined,
+    composePrompt: text("ComposePrompt") || undefined,
+    visionPrompt: text("VisionPrompt") || undefined,
+    webSearch: clean(raw.WebSearch) === "1",
+    logLevel: (text("LogLevel") || "WARN").toUpperCase(),
     accountText: text("AccountText") || DEFAULT_ACCOUNT_TEXT,
+    capabilities: CAPABILITIES[format],
     toggles: {
       enableChat: normalizeToggle(raw.EnableChat),
       enableCompose: normalizeToggle(raw.EnableCompose),
       enableVision: normalizeToggle(raw.EnableVision),
+      enableImage: normalizeToggle(raw.EnableImage),
       enableAccount: normalizeToggle(raw.EnableAccount),
     },
     platformParams: PARAMS,

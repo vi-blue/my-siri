@@ -25,6 +25,11 @@ function decodeEvent(data, event) {
   if (event === "error" || json?.error || json?.type === "error" ||
       event === "response.failed" || json?.type === "response.failed") throw serviceError(undefined, json);
   const type = json?.type ?? event;
+  // Gemini streamGenerateContent?alt=sse：candidates[0].content.parts[].text
+  const geminiParts = json?.candidates?.[0]?.content?.parts;
+  if (Array.isArray(geminiParts)) {
+    return geminiParts.filter(part => typeof part?.text === "string").map(part => part.text).join("");
+  }
   if (type === "response.output_text.delta") return json.delta;
   if (type === "content_block_delta" && json.delta?.type === "text_delta") return json.delta.text;
   return json?.choices?.[0]?.delta?.content;

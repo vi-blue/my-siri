@@ -1,6 +1,11 @@
 export { createRunner, runConversation, UpstreamError } from "./runner.mjs";
-export { resolveConfig, isValidConfig, normalizeTimeout, TIMEOUT, DEFAULT_ACCOUNT_TEXT } from "./config.mjs";
+export { resolveConfig, isValidConfig, normalizeTimeout, TIMEOUT, DEFAULT_ACCOUNT_TEXT, FORMATS, CAPABILITIES, GEMINI_DEFAULT_BASE_URL } from "./config.mjs";
 export { ContextManager, createContextManager, DEFAULT_MAX_MESSAGES, DEFAULT_MAX_CHARS } from "./context.mjs";
-export { buildRequest, parseResponse, sendRequest, failureText } from "./request.mjs";
+export { buildRequest, parseResponse, parseResponseParts, sendRequest, sendRequestParts, failureText } from "./request.mjs";
 export { parseSSE, collectSSEText } from "./sse.mjs";
 export { APP, PARAMS, FIX_HINT, PLATFORM_NAMES, platformContract, nativeRequest, defaultStorage } from "./platform.mjs";
+export { PATTERNS, MITM_HOSTS, detectScene, parseNativeRequest, buildNativeTextBody, buildNativeComposeBody, buildNativeImageBody, splitCompose } from "./native.mjs";
+export { handleNativeRequest, publishImage, readPublishedImage } from "./router.mjs";
+export { handlePanelRequest, renderPanelHTML, testConnection } from "./panel.mjs";
+export { parseArgument, loadArgs, saveSettings, redact } from "./settings.mjs";
+export { rawStorage } from "./platform.mjs";

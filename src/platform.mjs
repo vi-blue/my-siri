@@ -110,3 +110,37 @@ export function defaultStorage() {
   const legacy = store?.getItem ? store : host.Storage;
   return typeof legacy?.getItem === "function" && typeof legacy.setItem === "function" ? legacy : memoryStorage;
 }
+
+const rawMemory = new Map();
+
+/**
+ * 通用字符串存储（设置、会话、图片都用它）：get/set/remove，值一律是字符串。
+ * QX 用 $prefs，其余用 $persistentStore；都没有时退回内存（Node 测试）。
+ */
+export function rawStorage() {
+  const host = globalThis;
+  if (usesQuantumult(host) && typeof host.$prefs?.valueForKey === "function") {
+    return {
+      get: key => host.$prefs.valueForKey(key) ?? undefined,
+      set: (key, value) => host.$prefs.setValueForKey(String(value), key) !== false,
+      remove: key => {
+        if (typeof host.$prefs.removeValueForKey === "function") host.$prefs.removeValueForKey(key);
+        else host.$prefs.setValueForKey("", key);
+      },
+    };
+  }
+  const store = host.$persistentStore;
+  if (typeof store?.read === "function" && typeof store?.write === "function") {
+    return {
+      get: key => store.read(key) ?? undefined,
+      set: (key, value) => store.write(String(value), key) !== false,
+      // 部分平台删不掉键，写空串等价于删除（读取时按空处理）。
+      remove: key => { store.write("", key); },
+    };
+  }
+  return {
+    get: key => rawMemory.get(key),
+    set: (key, value) => { rawMemory.set(key, String(value)); return true; },
+    remove: key => { rawMemory.delete(key); },
+  };
+}

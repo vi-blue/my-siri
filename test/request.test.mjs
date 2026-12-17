@@ -7,7 +7,7 @@ const config = {
   provider: "relay",
   format: "openai",
   baseURL: "https://api.example.com/v1/",
-  apiKey: "sk-secret",
+  apiKey: "test-api-key-placeholder",
   model: "gpt-test",
   system: "使用简洁中文回答。",
   timeout: 30,
@@ -19,7 +19,7 @@ test("buildRequest 组装标准 LLM 请求对象", () => {
   assert.equal(request.method, "POST");
   assert.equal(request.url, "https://api.example.com/v1/chat/completions");
   assert.equal(request.headers["Content-Type"], "application/json");
-  assert.equal(request.headers.Authorization, "Bearer sk-secret");
+  assert.equal(request.headers.Authorization, "Bearer test-api-key-placeholder");
   assert.equal(request.timeout, 30);
 
   const body = JSON.parse(request.body);

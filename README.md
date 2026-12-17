@@ -1,4 +1,4 @@
-# my-siri-llm
+# my-siri
 
 面向 iOS 代理环境（Surge、Loon、Stash、Quantumult X、Shadowrocket）与 Siri / 快捷指令场景的轻量 LLM 对话桥接模块。
 
@@ -6,14 +6,38 @@
 
 ---
 
-## 核心特性
+## 声明与免责说明
 
-- **五端原生适配**：兼容 Surge、Loon、Stash、Shadowrocket 的 `$httpClient` / `$persistentStore`，以及 Quantumult X 的 `$task.fetch` / `$prefs`。原生响应统一归一化为 `{ status, headers, body }`，同时支持显式注入 `fetchImpl` 与内存 storage 进行无副作用本地测试。
-- **上下文持久化与损坏恢复**：默认使用 `SiriLLMContext` 存储键，原生存储统一写入 `{"messages":[...]}` 并兼容旧数组记录。读取到损坏 JSON 或非法结构时安全恢复为空上下文，不抛出未捕获异常，也不阻塞后续新对话写入。
-- **超时控制与指数退避重试**：注入 `fetchImpl` 时支持独立超时控制（优先 `AbortController`，无支持时安全降级为 `Promise.race`）并确保清理定时器。默认关闭重试；显式配置 `maxRetries > 0` 后，仅对临时网络错误、超时、普通 `429` 和 `5xx` 执行指数退避（250ms 起逐次翻倍，单次上限 30s）。
-- **错误分类与中文用户提示**：`UpstreamError` 保留原有 `name` 与 `status`，扩展 `category`、`code` 和 `cause`。内置面向 Siri / 快捷指令的中文友好提示，可直接展示给终端用户。
-- **多 Provider 协议适配**：支持通过 `Provider` 或 `RelayFormat` 切换 4 种主流协议，未知值会在发送请求前直接返回中文配置错误。
-- **独立 SSE 流式解析器**：`src/sse.mjs` 导出 `parseSSE(chunks)` 与 `collectSSEText(chunks)`，支持同步或异步字符流、跨 chunk 拆分、跨块换行、多行 `data:` 与 `[DONE]` 终止（收到后关闭输入迭代器），错误事件与损坏 JSON 会抛出 `UpstreamError`。
+- **无隶属关系**：本仓库中的 `Siri`、Apple、OpenAI、Anthropic、Azure、Claude、Stash、Surge、Loon、Quantumult X、Shadowrocket 等名称归各自所有者所有。`my-siri` 与 Apple（苹果公司 / Siri）、阿里巴巴（通义千问）及任何商业模型厂商不存在隶属、合作、代理或官方背书关系。
+- **安全边界**：本项目只提供本地桥接与协议适配示例；是否合规使用代理客户端、MITM 解密规则、第三方模型服务及相关 API Key，由使用者自行判断并承担责任。
+- **MITM 证书警告**：如需中间人解密，请仅解密模型对话必需域名；不要把证书、Cookie、登录态或其他流量暴露给不可信脚本。
+- **第三方脚本警告**：只从可信来源安装代理模块、插件、覆写脚本和快捷指令；不可信脚本可能读取参数、改写请求或上传敏感信息。
+- **凭据保护**：API Key 仅应保存在本机代理配置或安全本地存储中，不提交 Git、不写入公开仓库、不放在截图、日志或示例文件里。
+
+---
+
+## 当前已实现（仅自动测试覆盖）
+
+以下能力已由 `node --test` 单元测试覆盖，当前状态为 **自动测试通过，不等于已完成全部真机验证**：
+
+- 基础配置读取、默认值回退、必填项校验、超时范围裁剪和开关归一化。
+- 对话历史追加、读取、清空、消息数截断、字符数截断和损坏历史恢复。
+- 主流程串联：配置校验 → 读取历史 → 组装请求 → 调用可注入执行器 → 解析回复 → 保存对话上下文。
+- 四种协议请求体与请求头适配：`openai`、`responses`、`anthropic`、`azure`。
+- 错误分类：鉴权、模型不可用、额度/余额不足、限流、超时、服务端异常、响应异常。
+- 超时控制与可配置指数退避重试；默认关闭重试。
+- SSE 文本解析器：跨 chunk 拆分、多行 `data:`、`[DONE]` 终止和错误事件识别。
+- 五端网络/存储适配抽象：Surge、Loon、Stash、Shadowrocket、Quantumult X。
+
+## 当前尚未实现或待验证
+
+下列能力在当前仓库中 **尚未实现或尚未真机验证**，不应视为已支持：
+
+- 真实 iOS 代理客户端上的端到端真机联调与发布安装包验证。
+- 画图 / 图像生成、视觉智能输入、长文本写作专项链路。
+- 多轮语音听写、快捷指令结果回填、Siri 后台常驻等平台集成细节。
+- 真实模型账号余额、套餐额度、多服务商 OAuth 登录与面板管理。
+- 生产级流式输出播放、取消请求、复杂工具调用（function calling）和图片上下文。
 
 ---
 
@@ -29,6 +53,12 @@
 ### 常见关键配置项
 
 - `Provider` / `RelayFormat`：指定协议格式（`openai` / `responses` / `anthropic` / `azure`）。
+- `BaseURL` / `RelayURL`：模型接口基础地址。
+- `APIKey` / `RelayKey`：模型服务密钥；不要提交到仓库。
+- `Model` / `RelayModel`：模型名称。
+- `Timeout`：请求超时秒数，默认 60 秒，允许范围 10–110 秒。
+- `SystemPrompt`：系统提示词。
+- `MaxTokens`：最大输出长度。
 - `AnthropicVersion`：覆盖 Claude API 版本号（默认 `2023-06-01`）。
 - `AzureApiVersion`：覆盖 Azure OpenAI `api-version`（默认 `2024-10-21`）。
 - `maxRetries`：最大重试次数（默认 `0`，即不自动重试；仅对可重试错误退避重试）。
@@ -50,12 +80,68 @@
 
 ---
 
+## 平台与功能验证状态表
+
+| 平台 / 能力 | 自动测试覆盖 | 真机验证 | 当前状态 |
+| :--- | :---: | :---: | :--- |
+| Surge 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Loon 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Stash 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Shadowrocket 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Quantumult X 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
+| 本地存储适配 | 是 | 否 | 仅自动测试；未做真机验证 |
+| 上下文持久化与恢复 | 是 | 否 | 仅自动测试；未做真机验证 |
+| OpenAI Chat Completions 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Responses 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Anthropic 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
+| Azure OpenAI 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
+| SSE 解析 | 是 | 否 | 仅自动测试；未做真机验证 |
+| 可安装模块文件 | 否 | 否 | 尚未实现；当前仅有可打包脚本产物 |
+| 问答（文本对话） | 是 | 否 | 自动测试通过；真机链路待验证 |
+| 续聊（上下文保持） | 是 | 否 | 自动测试通过；真机链路待验证 |
+| 画图 / 图像生成 | 否 | 否 | 未实现 |
+| 写作专项链路 | 否 | 否 | 未实现 |
+| 视觉智能输入 | 否 | 否 | 未实现 |
+
+---
+
+## 本地测试与开发规范
+
+- 项目保持纯 ESM（`.mjs`）；`src/` 业务代码不引入 `node:fs`、`node:test`、`node:assert` 或 `require()`。
+- 测试文件位于 `test/`，只允许使用 `node:test` 与 `node:assert/strict`；当前 Node 版本不使用 `test.each`。
+- 网络和存储适配通过参数注入，本地测试使用内存 mock，不读写真实平台存储。
+- 安装依赖：
+
+```bash
+npm install
+```
+
+- 运行测试：
+
+```bash
+npm test
+```
+
+- 构建单文件兼容脚本：
+
+```bash
+npm run build
+```
+
+构建产物位于 `dist/my-siri.js`，打包全局入口为 `MySiri`。
+
+---
+
 ## 目录结构
 
 ```text
-my-siri-llm/
+my-siri/
+├── LICENSE
+├── NOTICE
 ├── package.json
 ├── README.md
+├── examples/
+│   └── ios-bridge.example.mjs
 ├── src/
 │   ├── config.mjs         # 配置读取、校验与 Provider / RelayFormat 选择
 │   ├── context.mjs        # 对话历史管理、持久化契约与损坏恢复
@@ -75,3 +161,4 @@ my-siri-llm/
     ├── providers-and-sse.test.mjs
     ├── request-policy.test.mjs
     └── request.test.mjs
+```

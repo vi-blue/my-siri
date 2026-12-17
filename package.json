@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.mjs --bundle --format=iife --platform=browser --global-name=MySiriLLM --outfile=dist/my-siri-llm.js",
+    "build": "esbuild src/index.mjs --bundle --format=iife --platform=browser --global-name=MySiri --outfile=dist/my-siri.js",
     "test": "node --test"
   },
   "devDependencies": {

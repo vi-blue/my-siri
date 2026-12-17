@@ -1,10 +1,10 @@
 /**
  * iOS 代理客户端 / 快捷指令极简联调桥接示例。
- * 不依赖 Node.js；在浏览器/代理脚本引擎中通过打包后的全局 MySiriLLM 调用。
+ * 不依赖 Node.js；在浏览器/代理脚本引擎中通过打包后的全局 MySiri 调用。
  *
  * 真机联调方式：
- * 1. 先执行 npm run build 生成 dist/my-siri-llm.js。
- * 2. 把打包文件内容作为代理模块/脚本加载，全局变量为 MySiriLLM。
+ * 1. 先执行 npm run build 生成 dist/my-siri.js。
+ * 2. 把打包文件内容作为代理模块/脚本加载，全局变量为 MySiri。
  * 3. 在客户端传入 prompt 与配置后，调用 runIosBridge(prompt, config)。
  */
 
@@ -36,9 +36,9 @@ export function normalizeConfig(rawConfig = {}) {
  * @returns {Promise<{ ok: boolean, reply?: string, error?: string, stage?: string, context?: unknown, stats?: unknown }>}
  */
 export async function runIosBridge(prompt, rawConfig = {}, adapters = {}) {
-  const core = typeof globalThis !== "undefined" ? globalThis.MySiriLLM : undefined;
+  const core = typeof globalThis !== "undefined" ? globalThis.MySiri : undefined;
   if (!core || typeof core.runConversation !== "function") {
-    return { ok: false, error: "未找到 MySiriLLM 打包入口，请先加载 dist/my-siri-llm.js。", stage: "bridge" };
+    return { ok: false, error: "未找到 MySiri 打包入口，请先加载 dist/my-siri.js。", stage: "bridge" };
   }
 
   return core.runConversation(normalizeConfig(rawConfig), String(prompt ?? ""), {

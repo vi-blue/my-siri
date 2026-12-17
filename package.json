@@ -1,12 +1,19 @@
 {
   "name": "my-siri",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.mjs --bundle --format=iife --platform=browser --global-name=MySiri --outfile=dist/my-siri.js",
+    "build": "node build.mjs",
+    "modules": "node scripts/generate-modules.mjs",
     "test": "node --test"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
+  },
+  "description": "Lightweight pure-ESM LLM bridge for iOS proxy tools (Surge, Loon, Stash, Quantumult X, Shadowrocket) and Siri Shortcuts. Supports OpenAI, Responses, Anthropic, Azure and Gemini protocols.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vi-blue/my-siri.git"
   }
 }

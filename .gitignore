@@ -23,8 +23,7 @@ config/providers/*.local.json
 config/*.local.json
 test/fixtures/*real*
 
-# Build output
-dist/
+# Build output is committed (dist/) so proxy tools can fetch scripts from raw.githubusercontent.com
 *.tsbuildinfo
 
 # Editor / OS files

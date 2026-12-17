@@ -1,164 +1,159 @@
 # my-siri
 
-面向 iOS 代理环境（Surge、Loon、Stash、Quantumult X、Shadowrocket）与 Siri / 快捷指令场景的轻量 LLM 对话桥接模块。
+把 iPhone 上 Siri 背后的原生 AI 模型（千问）换成你自己的大模型：Siri 对话、写作工具「撰写」、视觉智能、画图，逐项可开关，关掉的原样交给千问。支持 Gemini 原生协议、OpenAI、Responses、Anthropic（Claude）、Azure 与 OpenAI 兼容中转。
 
-> 纯 ESM（`.mjs`）规范编写 ｜ 业务源码（`src/`）零 Node.js 专属 API 依赖 ｜ `node --test` **114 / 114** 测试全通过
-
----
-
-## 声明与免责说明
-
-- **无隶属关系**：本仓库中的 `Siri`、Apple、OpenAI、Anthropic、Azure、Claude、Stash、Surge、Loon、Quantumult X、Shadowrocket 等名称归各自所有者所有。`my-siri` 与 Apple（苹果公司 / Siri）、阿里巴巴（通义千问）及任何商业模型厂商不存在隶属、合作、代理或官方背书关系。
-- **安全边界**：本项目只提供本地桥接与协议适配示例；是否合规使用代理客户端、MITM 解密规则、第三方模型服务及相关 API Key，由使用者自行判断并承担责任。
-- **MITM 证书警告**：如需中间人解密，请仅解密模型对话必需域名；不要把证书、Cookie、登录态或其他流量暴露给不可信脚本。
-- **第三方脚本警告**：只从可信来源安装代理模块、插件、覆写脚本和快捷指令；不可信脚本可能读取参数、改写请求或上传敏感信息。
-- **凭据保护**：API Key 仅应保存在本机代理配置或安全本地存储中，不提交 Git、不写入公开仓库、不放在截图、日志或示例文件里。
+> v0.2.0 ｜ 纯 ESM（`.mjs`）｜ `node --test` **152 / 152** 测试全通过 ｜ 五平台可安装模块：Surge / Loon / Stash / Quantumult X / Shadowrocket
+>
+> **诚实声明：全部功能仅自动测试覆盖，尚未真机验证。** 协议格式依据公开记录的原生抓包结构独立实现；装上后如不接管，请先看下方「排查」并把日志等级调到 DEBUG。
 
 ---
 
-## 当前已实现（仅自动测试覆盖）
+## 安装
 
-以下能力已由 `node --test` 单元测试覆盖，当前状态为 **自动测试通过，不等于已完成全部真机验证**：
+前提：iPhone 已能使用千问版 Siri AI（设置里有「千问」入口），且装了下列任一代理工具并能开启 HTTPS 解密（MITM）。脚本只解密三个必需域名：`prod-yabuli.qianwen.com`、`oauth2-open.qianwen.com`、`yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com`。
 
-- 基础配置读取、默认值回退、必填项校验、超时范围裁剪和开关归一化。
-- 对话历史追加、读取、清空、消息数截断、字符数截断和损坏历史恢复。
-- 主流程串联：配置校验 → 读取历史 → 组装请求 → 调用可注入执行器 → 解析回复 → 保存对话上下文。
-- 四种协议请求体与请求头适配：`openai`、`responses`、`anthropic`、`azure`。
-- 错误分类：鉴权、模型不可用、额度/余额不足、限流、超时、服务端异常、响应异常。
-- 超时控制与可配置指数退避重试；默认关闭重试。
-- SSE 文本解析器：跨 chunk 拆分、多行 `data:`、`[DONE]` 终止和错误事件识别。
-- 五端网络/存储适配抽象：Surge、Loon、Stash、Shadowrocket、Quantumult X。
+### Surge
 
-## 当前尚未实现或待验证
+1. Surge → 模块 → 安装新模块，粘贴：
+   `https://raw.githubusercontent.com/vi-blue/my-siri/main/modules/my-siri.sgmodule`
+2. 打开模块参数，填 `APIKey`（和需要改的 `Provider` / `Model`）。
+3. 确认 MITM 已开启且证书已信任；面板里点 my-siri 刷新测试连接。
 
-下列能力在当前仓库中 **尚未实现或尚未真机验证**，不应视为已支持：
+### Loon
 
-- 真实 iOS 代理客户端上的端到端真机联调与发布安装包验证。
-- 画图 / 图像生成、视觉智能输入、长文本写作专项链路。
-- 多轮语音听写、快捷指令结果回填、Siri 后台常驻等平台集成细节。
-- 真实模型账号余额、套餐额度、多服务商 OAuth 登录与面板管理。
-- 生产级流式输出播放、取消请求、复杂工具调用（function calling）和图片上下文。
+1. Loon → 配置 → 插件 → 添加插件，粘贴：
+   `https://raw.githubusercontent.com/vi-blue/my-siri/main/modules/my-siri.lpx`
+2. 在插件参数里填 `APIKey` 等；开启 MitM 并信任证书。
+
+### Stash（需 5.0+ 覆写参数）
+
+1. Stash → 覆写 → 安装覆写，粘贴：
+   `https://raw.githubusercontent.com/vi-blue/my-siri/main/modules/my-siri.stoverride`
+2. 在覆写参数里填 `APIKey` 等；开启 MITM。首页磁贴可看状态、点开设置面板。
+
+### Shadowrocket
+
+1. 小火箭 → 配置 → 模块 → 添加模块，粘贴：
+   `https://raw.githubusercontent.com/vi-blue/my-siri/main/modules/my-siri.shadowrocket.sgmodule`
+2. 小火箭没有模块参数，配置在设置面板里填（见下）。需要 2.2.78+ 的 WebView 脚本引擎；更新模块后若不接管，重建一次 HTTPS 解密证书。
+
+### Quantumult X
+
+1. QX → 重写 → 引用，添加远程重写：
+   `https://raw.githubusercontent.com/vi-blue/my-siri/main/modules/my-siri.quanx.conf`
+2. QX 没有模块参数，配置在设置面板里填（见下）。注意 QX 脚本发出的网络请求默认约 10 秒超时，慢模型可能超时回退千问。
+
+### 设置面板（五平台通用）
+
+打开 **iOS 设置 > 千问 > 反馈与申诉**，会跳转到 my-siri 设置面板。在这里填服务商、模型、API Key、提示词和各项开关，点「保存」，再点「测试连接」。面板保存的值优先于模块参数；Key 只存设备本地，面板不回显全文。
+
+### Gemini 怎么接（推荐）
+
+1. 在 Google AI Studio 创建 API Key。
+2. `Provider` 选 `gemini`，`Model` 填你的账号能用的模型（如 `gemini-3.5-flash-lite`），`APIKey` 填密钥，`BaseURL` 留空（自动用官方 `https://generativelanguage.googleapis.com`）。
+3. Gemini 原生协议支持识图、画图/改图和联网搜索来源卡片；画图需要模型本身支持图片生成。
+
+其他服务商：`Provider` 选 `openai` / `responses` / `anthropic` / `azure` 时填对应 `BaseURL`、`APIKey`、`Model`；用中转选 `relay`，填 `BaseURL`（写到 `/v1`）、`APIKey`、`Model` 和 `RelayFormat`。
 
 ---
 
-## 协议与配置说明
+## 功能与边界
 
-| 协议值 | 适用接口 | 鉴权与关键请求头 | 默认路径 / 版本特征 |
-| :--- | :--- | :--- | :--- |
-| `openai`（默认） | OpenAI Chat Completions | `Authorization: Bearer <key>` | 非流式 Chat Completions |
-| `responses` | OpenAI Responses API | `Authorization: Bearer <key>` | 使用 `instructions` / `input`，兼容 `output_text` 与嵌套文本块 |
-| `anthropic` | Claude Messages API | `x-api-key`、`anthropic-version` | 系统提示移至顶层 `system`，顺序拼接多段文本块；`AnthropicVersion` 默认 `2023-06-01` |
-| `azure` | Azure OpenAI | `api-key` | 保留已有部署路径、查询参数与 `api-version`；`AzureApiVersion` 默认 `2024-10-21` |
+已实现（自动测试覆盖，真机待验证）：
 
-### 常见关键配置项
+- **Siri 对话接管**：拦截原生请求，清理「嘿 Siri / 问千问」唤起说法，改调你的模型，按原生 SSE 格式返回；追问按会话号带上前文。
+- **写作工具「撰写」**：返回正文 + 三条修改建议。
+- **视觉智能**：照片以图片输入发给能识图的模型；模型不能识图时直接说明。
+- **画图/改图**：对话中说「画一张……」触发，Gemini 图片生成结果存本地并以原生图片事件返回。
+- **联网搜索来源**：Gemini grounding 来源以原生 annotations 返回（需 `WebSearch=1` 且模型支持）。
+- **放行与回退闸门**：开关关闭、格式看不懂、能力不支持 → 原样交给千问；上游出错或超时（响应交出前）→ 回退千问并弹通知；配置缺失 → 在 Siri 回答里说明去哪填。
+- **设置面板 + 连接自检**、设置页账号名显示当前模型、日志脱敏。
+- 五种协议：`gemini`（原生）、`openai`、`responses`、`anthropic`、`azure`；SSE 流式解析、超时重试、错误分类中文提示。
 
-- `Provider` / `RelayFormat`：指定协议格式（`openai` / `responses` / `anthropic` / `azure`）。
-- `BaseURL` / `RelayURL`：模型接口基础地址。
-- `APIKey` / `RelayKey`：模型服务密钥；不要提交到仓库。
-- `Model` / `RelayModel`：模型名称。
-- `Timeout`：请求超时秒数，默认 60 秒，允许范围 10–110 秒。
-- `SystemPrompt`：系统提示词。
-- `MaxTokens`：最大输出长度。
-- `AnthropicVersion`：覆盖 Claude API 版本号（默认 `2023-06-01`）。
-- `AzureApiVersion`：覆盖 Azure OpenAI `api-version`（默认 `2024-10-21`）。
-- `maxRetries`：最大重试次数（默认 `0`，即不自动重试；仅对可重试错误退避重试）。
-- `fetchImpl` / `sleep` / `delay`：测试或自定义运行时可注入的请求执行器与等待函数。
+尚未实现 / 待验证：
+
+- **真机验证：全部未做。** 五平台安装、接管、面板、画图都需在真机逐项验证后才能算支持。
+- 工具调用（function calling）驱动的画图决策（当前靠意图词触发）、生产级流式播放与取消、余额查询、多服务商 OAuth。
+- QX 慢模型超时、Shadowrocket 二进制图片返回，均为已知风险点。
+
+## 排查
+
+- **完全不接管**：确认 MITM 开启、证书已在 iOS 设置里信任、三个域名在解密列表；小火箭更新模块后重建证书。
+- **Siri 回答「还没配置好」**：按提示去模块参数或设置面板补 `APIKey` / `Model`。
+- **总是回退千问**：把 `LogLevel` 调到 `DEBUG`，在代理工具日志里看 `[my-siri]` 记录；常见原因是 Key 错误、模型名不存在、网络不通。
+- **画图没反应**：确认 `EnableImage=1` 且模型支持图片生成（推荐 Gemini）；说清「画一张……」。
 
 ---
 
-## 错误分类速查
+## 声明与安全
 
-| 错误场景 | 触发特征 | 默认行为 |
-| :--- | :--- | :--- |
-| 鉴权失败 | HTTP `401` / `403` | 直接返回中文提示，**不重试** |
-| 模型不可用 | HTTP `404` 或响应提示模型不存在 | 直接返回中文提示，**不重试** |
-| 余额 / 额度不足 | HTTP `402`，或错误码/消息含 `insufficient_quota`、`quota_exceeded`、`billing`、`余额`、`额度` | 提示检查账户并**停止重试** |
-| 普通限流 | HTTP `429`（非额度耗尽） | 开启 `maxRetries` 时指数退避重试 |
-| 超时 / 临时网络错误 | 请求或正文读取超时、连接异常 | 开启 `maxRetries` 时指数退避重试 |
-| 上游服务端异常 | HTTP `5xx` | 开启 `maxRetries` 时指数退避重试 |
-| 响应异常 | 空正文、无效 JSON、SSE 错误事件 | 抛出 `UpstreamError` 并附带中文提示 |
+- **无隶属关系**：`Siri`、Apple、通义千问、OpenAI、Anthropic、Azure、Google、Surge、Loon、Stash、Quantumult X、Shadowrocket 等名称归各自所有者所有；本项目与上述公司不存在隶属、合作或官方背书关系。协议格式依据公开资料独立实现，来源核对见 `NOTICE`。
+- **MITM 警告**：中间人解密会让脚本看到被解密域名的请求内容。只解密必需的三个域名，不要把证书、Cookie、登录态暴露给不可信脚本；只从可信来源安装模块。
+- **凭据保护**：API Key 只保存在本机代理配置或本地存储中，不提交 Git、不写进公开仓库、不放在截图和日志里。本项目日志自动打码密钥字段。
+- 是否合规使用代理客户端、MITM 规则和第三方模型服务，由使用者自行判断并承担责任。
 
 ---
 
 ## 平台与功能验证状态表
 
-| 平台 / 能力 | 自动测试覆盖 | 真机验证 | 当前状态 |
+| 平台 / 能力 | 自动测试 | 真机验证 | 状态 |
 | :--- | :---: | :---: | :--- |
-| Surge 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Loon 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Stash 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Shadowrocket 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Quantumult X 网络适配 | 是 | 否 | 仅自动测试；未做真机验证 |
-| 本地存储适配 | 是 | 否 | 仅自动测试；未做真机验证 |
-| 上下文持久化与恢复 | 是 | 否 | 仅自动测试；未做真机验证 |
-| OpenAI Chat Completions 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Responses 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Anthropic 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
-| Azure OpenAI 协议 | 是 | 否 | 仅自动测试；未做真机验证 |
-| SSE 解析 | 是 | 否 | 仅自动测试；未做真机验证 |
-| 可安装模块文件 | 否 | 否 | 尚未实现；当前仅有可打包脚本产物 |
-| 问答（文本对话） | 是 | 否 | 自动测试通过；真机链路待验证 |
-| 续聊（上下文保持） | 是 | 否 | 自动测试通过；真机链路待验证 |
-| 画图 / 图像生成 | 否 | 否 | 未实现 |
-| 写作专项链路 | 否 | 否 | 未实现 |
-| 视觉智能输入 | 否 | 否 | 未实现 |
+| Surge 模块 + 面板 | 是 | 否 | 待真机验证 |
+| Loon 插件 | 是 | 否 | 待真机验证 |
+| Stash 覆写 + 磁贴 | 是 | 否 | 待真机验证 |
+| Shadowrocket 模块 | 是 | 否 | 待真机验证 |
+| Quantumult X 重写 | 是 | 否 | 待真机验证（慢模型可能超时） |
+| Siri 对话 / 续聊 | 是 | 否 | 待真机验证 |
+| 写作工具 | 是 | 否 | 待真机验证 |
+| 视觉智能 | 是 | 否 | 待真机验证 |
+| 画图 / 改图 | 是 | 否 | 待真机验证 |
+| 设置面板 / 自检 | 是 | 否 | 待真机验证 |
+| Gemini 原生协议 | 是 | 否 | 待真机验证 |
+| OpenAI / Responses / Anthropic / Azure | 是 | 否 | 待真机验证 |
 
 ---
 
-## 本地测试与开发规范
-
-- 项目保持纯 ESM（`.mjs`）；`src/` 业务代码不引入 `node:fs`、`node:test`、`node:assert` 或 `require()`。
-- 测试文件位于 `test/`，只允许使用 `node:test` 与 `node:assert/strict`；当前 Node 版本不使用 `test.each`。
-- 网络和存储适配通过参数注入，本地测试使用内存 mock，不读写真实平台存储。
-- 安装依赖：
+## 开发
 
 ```bash
-npm install
+npm install        # 装 esbuild（仅构建用）
+npm test           # node --test，152 个测试
+npm run build      # 构建 dist/ 单文件脚本（已入库，供模块 URL 拉取）
+npm run modules    # 重新生成 modules/ 五平台模块文件
 ```
 
-- 运行测试：
-
-```bash
-npm test
-```
-
-- 构建单文件兼容脚本：
-
-```bash
-npm run build
-```
-
-构建产物位于 `dist/my-siri.js`，打包全局入口为 `MySiri`。
-
----
+CI（GitHub Actions）在每次 push / PR 时跑测试、构建并对产物做语法检查。
 
 ## 目录结构
 
 ```text
 my-siri/
-├── LICENSE
-├── NOTICE
-├── package.json
+├── LICENSE / NOTICE
 ├── README.md
+├── build.mjs                  # esbuild 打包 dist 入口脚本
+├── scripts/
+│   └── generate-modules.mjs   # 生成五平台模块文件
+├── modules/                   # 可安装模块（Surge/Loon/Stash/QX/Shadowrocket）
+├── dist/                      # 构建产物（入库，模块按 URL 拉取）
 ├── examples/
-│   └── ios-bridge.example.mjs
 ├── src/
-│   ├── config.mjs         # 配置读取、校验与 Provider / RelayFormat 选择
-│   ├── context.mjs        # 对话历史管理、持久化契约与损坏恢复
-│   ├── deps.mjs           # 内部依赖组织
-│   ├── index.mjs          # 公开入口与统一导出（含 SSE 工具）
-│   ├── llm-shared.mjs     # 路径/鉴权构造、错误提取与中文提示映射
-│   ├── platform.mjs       # 五端原生网络与存储适配
-│   ├── request.mjs        # 请求组装、响应解析、超时与重试
-│   ├── runner.mjs         # 主流程串联与重试控制
-│   └── sse.mjs            # 独立 SSE 流式解析器
-└── test/
-    ├── config.test.mjs
-    ├── context.test.mjs
-    ├── flow.test.mjs
-    ├── native-runtime.test.mjs
-    ├── platform-contract.test.mjs
-    ├── providers-and-sse.test.mjs
-    ├── request-policy.test.mjs
-    └── request.test.mjs
+│   ├── config.mjs             # 配置解析、协议与能力标记
+│   ├── native.mjs             # 原生协议编解码（场景/请求/SSE 响应）
+│   ├── router.mjs             # 场景路由、放行/回退闸门、会话与图片
+│   ├── panel.mjs              # 设置面板页与连接自检
+│   ├── settings.mjs           # 参数解析、配置合并、日志脱敏
+│   ├── host.mjs               # $done/通知/QX 转发适配
+│   ├── request.mjs            # 上游请求组装与响应解析
+│   ├── llm-shared.mjs         # 端点/鉴权/错误分类
+│   ├── platform.mjs           # 五端网络与存储适配
+│   ├── context.mjs            # 对话历史管理
+│   ├── runner.mjs             # 一次性对话主流程
+│   ├── sse.mjs                # SSE 流式解析
+│   ├── entry-*.mjs            # 五个代理脚本入口
+│   └── index.mjs              # 公开导出
+└── test/                      # node:test 测试（152 个）
 ```
+
+## 许可证
+
+MIT，见 `LICENSE`。来源核对与复用说明见 `NOTICE`。

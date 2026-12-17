@@ -1,0 +1,16 @@
+#!name=my-siri
+#!desc=把 Siri 对话、写作工具、视觉智能和画图改成用你自己的大模型（Gemini/OpenAI/Claude/Azure/中转），每一项都能单独开关。密钥和模型在模块参数或设置面板里填：iOS 设置 > 千问 > 反馈与申诉。
+#!author=vi-blue
+#!system=ios
+#!category=AI
+#!version=0.2.0
+#!date=2026-12-17
+
+[Script]
+my-siri.request = type=http-request,pattern=^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/(?:[\w-]+\/)?responses(?:\?.*)?$,script-path=https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.request.js,requires-body=true,max-size=4194304,timeout=120,engine=webview
+my-siri.account = type=http-request,pattern=^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$,script-path=https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.account.js,timeout=30,engine=webview
+my-siri.image = type=http-request,pattern=^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/my-siri\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.image.js,binary-body-mode=1,timeout=30,engine=webview
+my-siri.web = type=http-request,pattern=^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/my-siri\/.*)$,script-path=https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.web.js,requires-body=true,max-size=262144,timeout=70,engine=webview
+
+[MITM]
+hostname = %APPEND% prod-yabuli.qianwen.com, oauth2-open.qianwen.com, yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com

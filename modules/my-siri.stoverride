@@ -1,0 +1,189 @@
+name: 'my-siri'
+desc: '把 Siri 对话、写作工具、视觉智能和画图改成用你自己的大模型（Gemini/OpenAI/Claude/Azure/中转），每一项都能单独开关。密钥和模型在模块参数或设置面板里填：iOS 设置 > 千问 > 反馈与申诉。状态看首页磁贴。'
+author: 'vi-blue'
+homepage: 'https://github.com/vi-blue/my-siri'
+category: 'AI'
+date: '2026-12-17'
+version: '0.2.0'
+arguments-version: 1
+arguments:
+  Provider:
+    type: select
+    title: 'Provider'
+    description: '服务商：gemini/openai/responses/anthropic/azure/relay'
+    default: 'gemini'
+    options:
+      - value: 'gemini'
+        label: 'gemini'
+      - value: 'openai'
+        label: 'openai'
+      - value: 'responses'
+        label: 'responses'
+      - value: 'anthropic'
+        label: 'anthropic'
+      - value: 'azure'
+        label: 'azure'
+      - value: 'relay'
+        label: 'relay'
+  BaseURL:
+    type: input
+    title: 'BaseURL'
+    description: '接口地址。Gemini 可留空；中转写到 /v1 为止'
+  APIKey:
+    type: input
+    title: 'APIKey'
+    description: 'API Key，只存本机。在官方开发者平台创建'
+  Model:
+    type: input
+    title: 'Model'
+    description: '模型名称，改成你的账号能用的'
+    default: 'gemini-3.5-flash-lite'
+  RelayFormat:
+    type: select
+    title: 'RelayFormat'
+    description: '中转协议'
+    default: 'openai'
+    options:
+      - value: 'openai'
+        label: 'openai'
+      - value: 'responses'
+        label: 'responses'
+      - value: 'anthropic'
+        label: 'anthropic'
+      - value: 'azure'
+        label: 'azure'
+      - value: 'gemini'
+        label: 'gemini'
+  SystemPrompt:
+    type: input
+    title: 'SystemPrompt'
+    description: '系统提示词，留空用内置。不要出现英文双引号'
+  ComposePrompt:
+    type: input
+    title: 'ComposePrompt'
+    description: '写作工具提示词，留空用内置。不要出现英文双引号'
+  VisionPrompt:
+    type: input
+    title: 'VisionPrompt'
+    description: '视觉智能提示词，留空用内置。不要出现英文双引号'
+  MaxTokens:
+    type: input
+    title: 'MaxTokens'
+    description: '回答长度上限，留空不限'
+  Timeout:
+    type: input
+    title: 'Timeout'
+    description: '最多等多少秒，范围 10 到 110'
+    default: '60'
+  WebSearch:
+    type: switch
+    title: 'WebSearch'
+    description: '联网搜索：1 开 0 关（需模型支持）'
+    default: false
+  AccountText:
+    type: input
+    title: 'AccountText'
+    description: '设置页账号名模板'
+    default: '{provider} · {model}'
+  EnableChat:
+    type: switch
+    title: 'EnableChat'
+    description: '接管 Siri 对话：1 用你的模型 0 交给千问'
+    default: true
+  EnableCompose:
+    type: switch
+    title: 'EnableCompose'
+    description: '接管写作工具：1 用你的模型 0 交给千问'
+    default: true
+  EnableVision:
+    type: switch
+    title: 'EnableVision'
+    description: '接管视觉智能：1 用你的模型 0 交给千问'
+    default: true
+  EnableImage:
+    type: switch
+    title: 'EnableImage'
+    description: '接管画图：1 用你的模型 0 交给千问'
+    default: true
+  EnableAccount:
+    type: switch
+    title: 'EnableAccount'
+    description: '接管设置页账号名：1 显示模型名 0 显示千问账号'
+    default: true
+  LogLevel:
+    type: select
+    title: 'LogLevel'
+    description: '日志等级'
+    default: 'WARN'
+    options:
+      - value: 'OFF'
+        label: 'OFF'
+      - value: 'ERROR'
+        label: 'ERROR'
+      - value: 'WARN'
+        label: 'WARN'
+      - value: 'INFO'
+        label: 'INFO'
+      - value: 'DEBUG'
+        label: 'DEBUG'
+      - value: 'ALL'
+        label: 'ALL'
+
+http:
+  mitm:
+    - prod-yabuli.qianwen.com
+    - oauth2-open.qianwen.com
+    - yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com
+  script:
+    - match: '^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/(?:[\w-]+\/)?responses(?:\?.*)?$'
+      name: my-siri.request
+      type: request
+      require-body: true
+      max-size: 4194304
+      timeout: 120
+      argument: '{"Provider":${args.Provider|json},"BaseURL":${args.BaseURL|json},"APIKey":${args.APIKey|json},"Model":${args.Model|json},"RelayFormat":${args.RelayFormat|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"WebSearch":${args.WebSearch|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableImage":${args.EnableImage|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+    - match: '^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$'
+      name: my-siri.account
+      type: request
+      timeout: 30
+      argument: '{"Provider":${args.Provider|json},"BaseURL":${args.BaseURL|json},"APIKey":${args.APIKey|json},"Model":${args.Model|json},"RelayFormat":${args.RelayFormat|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"WebSearch":${args.WebSearch|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableImage":${args.EnableImage|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+    - match: '^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/my-siri\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$'
+      name: my-siri.image
+      type: request
+      binary-mode: true
+      timeout: 30
+      argument: '{"LogLevel":${args.LogLevel|json}}'
+    - match: '^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/my-siri\/.*)$'
+      name: my-siri.web
+      type: request
+      require-body: true
+      max-size: 262144
+      timeout: 70
+      argument: '{"Provider":${args.Provider|json},"BaseURL":${args.BaseURL|json},"APIKey":${args.APIKey|json},"Model":${args.Model|json},"RelayFormat":${args.RelayFormat|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"WebSearch":${args.WebSearch|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableImage":${args.EnableImage|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+
+tiles:
+  - name: my-siri.panel
+    interval: 600
+    title: 'my-siri'
+    content: '点磁贴打开设置面板'
+    icon: 'sparkles'
+    backgroundColor: '#007AFF'
+    url: 'https://oauth2-open.qianwen.com/my-siri/'
+    argument: '{"Provider":${args.Provider|json},"BaseURL":${args.BaseURL|json},"APIKey":${args.APIKey|json},"Model":${args.Model|json},"RelayFormat":${args.RelayFormat|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"WebSearch":${args.WebSearch|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableImage":${args.EnableImage|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+
+script-providers:
+  my-siri.request:
+    url: https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.request.js
+    interval: 86400
+  my-siri.account:
+    url: https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.account.js
+    interval: 86400
+  my-siri.image:
+    url: https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.image.js
+    interval: 86400
+  my-siri.web:
+    url: https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.web.js
+    interval: 86400
+  my-siri.panel:
+    url: https://raw.githubusercontent.com/vi-blue/my-siri/main/dist/my-siri.panel.js
+    interval: 86400

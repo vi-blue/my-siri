@@ -1,0 +1,31 @@
+my-siri NOTICE
+
+Copyright (c) 2026 vi-blue
+
+## 来源核对与复用说明
+
+本仓库在整理阶段参考过公开资料中的 iOS 代理环境适配、LLM 协议字段、上下文管理与错误分类等通用概念，以及 `SirilLM/siri-llm` 仓库（提交 `7e280c03ddf3f52596a9ecd2dd829e1cb4c4230c`，标注 MIT）所提供的项目背景说明。
+
+经逐文件、逐函数核对，当前仓库未直接复制 `SirilLM/siri-llm` 的源码文件、函数体、测试断言、HTML 页面、脚本资源、图标或配置快照；现有 `src/`、`test/` 与 `examples/` 代码为按本地最小可用契约重新实现。
+
+### 复用清单
+
+| 仓库文件 | 来源核对结论 |
+| :--- | :--- |
+| `src/config.mjs` | 未复用 `SirilLM/siri-llm` 源码；字段名、校验流程与错误结构为本项目实现。 |
+| `src/context.mjs` | 未复用源码；消息校验、截断与恢复逻辑为本项目实现。 |
+| `src/platform.mjs` | 未复用源码；五端网络/存储适配按通用代理接口概念重新整理。 |
+| `src/request.mjs` | 未复用源码；请求组装、响应解析、超时与重试逻辑为本项目实现。 |
+| `src/llm-shared.mjs` | 未复用源码；错误分类与提示映射为本项目实现。 |
+| `src/runner.mjs` | 未复用源码；主流程串联为本项目实现。 |
+| `src/sse.mjs` | 未复用源码；SSE 行解析为本项目实现。 |
+| `test/*.mjs` | 未复用上游测试用例；断言均为本项目本地验证编写。 |
+| `examples/ios-bridge.example.mjs` | 未复用上游脚本或页面资源。 |
+
+### 第三方名称声明
+
+本项目中的 `Siri`、Apple、OpenAI、Anthropic、Azure、Claude、Stash、Surge、Loon、Quantumult X、Shadowrocket 等名称归各自所有者所有；本仓库与上述公司、产品或模型厂商不存在隶属、合作或官方背书关系。
+
+### 上游许可
+
+`SirilLM/siri-llm` 资料标注为 MIT License；由于本仓库未直接复制其源码，当前 MIT `LICENSE` 仅覆盖本仓库自有实现。如后续引入上游源码片段，将在此 NOTICE 中补充对应文件、函数、版权声明与许可全文。
